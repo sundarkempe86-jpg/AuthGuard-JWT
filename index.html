@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AuthGuard JWT</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { max-width: 760px; margin: 40px auto; padding: 0 20px; background: #101827; color: #eef2ff; }
+    h1 { margin-bottom: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    section { background: #1b2738; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    input, button { box-sizing: border-box; width: 100%; margin-top: 8px; padding: 10px; border-radius: 6px; }
+    input { border: 1px solid #475569; background: #0f172a; color: white; }
+    button { border: 0; background: #2563eb; color: white; font-weight: 700; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0b1220; padding: 12px; border-radius: 6px; min-height: 80px; }
+  </style>
+</head>
+<body>
+  <h1>AuthGuard JWT</h1>
+  <p>Register, login, inspect the current user, or list users as an admin.</p>
+  <div class="grid">
+    <section>
+      <h2>Register</h2>
+      <input id="registerEmail" type="email" placeholder="Email">
+      <input id="registerPassword" type="password" placeholder="Password (12+ characters)">
+      <button onclick="registerUser()">Register</button>
+    </section>
+    <section>
+      <h2>Login</h2>
+      <input id="loginEmail" type="email" placeholder="Email">
+      <input id="loginPassword" type="password" placeholder="Password">
+      <button onclick="loginUser()">Login</button>
+    </section>
+  </div>
+  <section>
+    <button onclick="getMe()">Get /me</button>
+    <button onclick="getUsers()">Get /admin/users</button>
+  </section>
+  <h2>Response</h2>
+  <pre id="output">Ready.</pre>
+  <script>
+    let token = "";
+    async function api(path, options = {}) {
+      const headers = { "Content-Type": "application/json", ...options.headers };
+      if (token) headers.Authorization = "Bearer " + token;
+      const response = await fetch(path, { ...options, headers });
+      const body = await response.json();
+      document.getElementById("output").textContent =
+        response.status + " " + response.statusText + "\n" + JSON.stringify(body, null, 2);
+      return body;
+    }
+    async function registerUser() {
+      await api("/register", {
+        method: "POST",
+        body: JSON.stringify({
+          email: registerEmail.value,
+          password: registerPassword.value
+        })
+      });
+    }
+    async function loginUser() {
+      const body = await api("/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: loginEmail.value,
+          password: loginPassword.value
+        })
+      });
+      if (body.token) token = body.token;
+    }
+    async function getMe() { await api("/me"); }
+    async function getUsers() { await api("/admin/users"); }
+  </script>
+</body>
+</html>
